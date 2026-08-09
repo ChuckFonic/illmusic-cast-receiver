@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>IllMusic</title>
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+  body { margin: 0; background: #000; }
+  cast-media-player {
+    --theme-hue: 268;
+    --progress-color: #b39dff;
+    --splash-background: linear-gradient(135deg, #17102b 0%, #000 70%);
+    --splash-image: none;
+  }
+</style>
+</head>
+<body>
+<cast-media-player></cast-media-player>
+<script>
+  const context = cast.framework.CastReceiverContext.getInstance();
+  const playerManager = context.getPlayerManager();
+  const Command = cast.framework.messages.Command;
+
+  // The whole reason this receiver exists: Google's Default Media Receiver
+  // never advertises queue next/prev, so smart displays never draw those
+  // buttons. Advertise them, and re-assert after every load (CAF recomputes
+  // supported commands per media item).
+  const QUEUE_COMMANDS = Command.QUEUE_NEXT | Command.QUEUE_PREV;
+  playerManager.addSupportedMediaCommands(QUEUE_COMMANDS, true);
+  playerManager.addEventListener(
+      cast.framework.events.EventType.PLAYER_LOAD_COMPLETE,
+      () => playerManager.addSupportedMediaCommands(QUEUE_COMMANDS, true));
+
+  // Touch control layout for smart displays: prev | play/pause | next.
+  const controls = cast.framework.ui.Controls.getInstance();
+  controls.clearDefaultSlotAssignments();
+  controls.assignButton(cast.framework.ui.ControlsSlot.SLOT_PRIMARY_1,
+      cast.framework.ui.ControlsButton.QUEUE_PREV);
+  controls.assignButton(cast.framework.ui.ControlsSlot.SLOT_PRIMARY_2,
+      cast.framework.ui.ControlsButton.QUEUE_NEXT);
+
+  context.start({ touchScreenOptimizedApp: true });
+</script>
+</body>
+</html>
